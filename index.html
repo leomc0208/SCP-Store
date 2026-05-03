@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="SCP Store — Panel de Administración. Plataforma de comercio electrónico con soluciones de contención.">
+  <title>SCP Store — Panel de Administración</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div class="app-shell">
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">SCP</div>
+      <div>
+        <div class="logo-text">SCP Store</div>
+        <div class="logo-sub">Secure · Contain · Profit</div>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <div class="nav-label">Menú</div>
+      <a class="nav-item active" id="nav-home"><span class="nav-icon">⌂</span>Inicio</a>
+      <a class="nav-item" id="nav-products"><span class="nav-icon">◈</span>Productos</a>
+      <a class="nav-item" id="nav-orders"><span class="nav-icon">▤</span>Órdenes de compra
+        <span class="nav-badge">3</span></a>
+      <a class="nav-item" id="nav-transfers"><span class="nav-icon">⇄</span>Transferencias</a>
+      <a class="nav-item" id="nav-giftcards"><span class="nav-icon">◇</span>Tarjetas de regalo</a>
+
+      <div class="nav-label">Registros</div>
+      <a class="nav-item" id="nav-clients"><span class="nav-icon">♟</span>Clientes</a>
+      <a class="nav-item" id="nav-marketing"><span class="nav-icon">◎</span>Marketing</a>
+      <a class="nav-item" id="nav-discounts"><span class="nav-icon">✦</span>Descuentos</a>
+      <a class="nav-item" id="nav-content"><span class="nav-icon">▣</span>Contenido</a>
+      <a class="nav-item" id="nav-markets"><span class="nav-icon">⊕</span>Mercados</a>
+      <a class="nav-item" id="nav-reports"><span class="nav-icon">▥</span>Informes y estadísticas</a>
+
+      <div class="nav-label">Canales de ventas ›</div>
+      <a class="nav-item" id="nav-store"><span class="nav-icon">🛒</span>Tienda online</a>
+
+      <div style="height:8px"></div>
+      <a class="nav-item" id="nav-settings"><span class="nav-icon">⚙</span>Configuración</a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="security-badge">
+        <div class="security-label">SCP Security Level: Beta</div>
+        <div class="security-sub">Upgrade to Level-Omega Access</div>
+        <button class="btn-unlock">Unlock All Access</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main-content">
+    <!-- TOPBAR -->
+    <header class="topbar">
+      <div class="topbar-logo">
+        <div class="topbar-logo-icon">SCP</div>
+        <span class="topbar-logo-text">SCP Store</span>
+      </div>
+
+      <div class="search-bar">
+        <span class="search-icon">⌕</span>
+        <input type="text" placeholder="Global Command Search" autocomplete="off" spellcheck="false">
+        <span class="search-kbd">Ctrl + K</span>
+      </div>
+
+      <div class="topbar-right">
+        <div class="topbar-badges">
+          <span class="t-badge">SCP</span>
+          <span class="t-badge">SCP <span class="crown">👑</span></span>
+        </div>
+        <button class="topbar-btn" title="Notificaciones">🔔<span class="notif-dot"></span></button>
+        <button class="btn-support">Quantum Support</button>
+      </div>
+    </header>
+
+    <!-- PAGE CONTENT -->
+    <div class="page-content">
+
+      <!-- ═══ PAGE: INICIO (HERO REDESIGN) ═══ -->
+      <div class="page-section active" data-page="home">
+        <div class="hero-container">
+          <div class="hero-bg-text">SCP GEAR</div>
+          
+          <div class="hero-content">
+            <div class="hero-info">
+              <div class="hero-badge">EXCLUSIVE CONTAINMENT</div>
+              <h1 class="hero-title">SITE-19<br><span>HOODIE</span></h1>
+              <p class="hero-desc">Basketball-inspired technical gear designed for high-stress containment environments. Featuring Level-4 security aesthetics.</p>
+              
+              <div class="hero-selectors">
+                <div class="selector-group">
+                  <label>CHOOSE COLOR:</label>
+                  <div class="color-options">
+                    <div class="color-dot active" style="background: #1a1a1a;"></div>
+                    <div class="color-dot" style="background: #7B2FF7;"></div>
+                    <div class="color-dot" style="background: #f4f4f4;"></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="hero-price">
+                <span class="currency">$</span>149<span class="decimal">.99</span>
+              </div>
+
+              <div class="hero-actions">
+                <button class="btn-filled hero-btn">ADD TO CART</button>
+                <button class="btn-outline hero-btn">BUY NOW</button>
+              </div>
+            </div>
+
+            <div class="hero-visual">
+              <div class="product-glow"></div>
+              <img src="https://images.unsplash.com/photo-1556821840-3a63f95609a7?q=80&w=1000&auto=format&fit=crop" alt="SCP Hoodie" class="floating-product">
+              
+              <div class="floating-stat stat-1">
+                <span class="stat-label">MATERIAL</span>
+                <span class="stat-value">KEVLAR BLEND</span>
+              </div>
+              <div class="floating-stat stat-2">
+                <span class="stat-label">SECURITY</span>
+                <span class="stat-value">LVL 4 ACCESS</span>
+              </div>
+            </div>
+
+            <div class="hero-inspiration">
+              <h3>INSPIRATION</h3>
+              <p>Inspired by the architectural brutalism of Site-19's heavy containment wings. The 'Omni-Containment' fit helps agents maintain thermal stability during dimensional shifts.</p>
+            </div>
+          </div>
+
+          <div class="hero-pagination">
+            <div class="dot active"></div>
+            <div class="dot"></div>
+            <div class="dot"></div>
+            <div class="dot"></div>
+          </div>
+        </div>
+      </div>
+
+
+      <!-- ═══ PAGE: PRODUCTOS ═══ -->
+      <div class="page-section" data-page="products">
+        <div class="pg-header">
+          <div>
+            <h1 class="pg-title">Productos</h1>
+            <p class="pg-subtitle" id="products-subtitle">0 objetos registrados en la base de datos de contención</p>
+          </div>
+          <div class="pg-actions">
+            <button class="btn-outline" id="btn-export">⇅ Exportar</button>
+            <button class="btn-outline" id="btn-import">↓ Importar</button>
+            <button class="btn-filled" id="btn-add-product">+ Agregar producto</button>
+          </div>
+        </div>
+
+        <div class="toolbar-card" id="toolbar-card">
+          <div class="toolbar-row">
+            <div class="toolbar-search">
+              <span class="toolbar-search-icon">⌕</span>
+              <input type="text" placeholder="Buscar productos..." id="product-search">
+            </div>
+            <div class="toolbar-filters">
+              <button class="filter-btn active">Todos</button>
+              <button class="filter-btn">Activo</button>
+              <button class="filter-btn">Borrador</button>
+              <button class="filter-btn">Archivado</button>
+            </div>
+            <div class="toolbar-sort">
+              <select class="sort-select" id="sort-products">
+                <option>Ordenar por</option>
+                <option>Nombre A-Z</option>
+                <option>Precio ↑</option>
+                <option>Precio ↓</option>
+                <option>Inventario</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Empty State -->
+        <div class="products-empty" id="products-empty">
+          <div class="empty-icon">◈</div>
+          <h3>No hay productos registrados</h3>
+          <p>Agrega tu primer producto para comenzar a gestionar el inventario de la Fundación.</p>
+          <button class="btn-filled" onclick="openProductModal()">+ Agregar primer producto</button>
+        </div>
+
+        <!-- Products Grid (hidden when empty) -->
+        <div id="grid-container" style="display:none;">
+          <div class="products-grid" id="products-grid"></div>
+          
+          <div class="table-footer">
+            <span class="table-info" id="table-info">Mostrando 0 productos</span>
+            <div class="pagination">
+              <button class="page-btn" disabled>‹</button>
+              <button class="page-btn active">1</button>
+              <button class="page-btn" disabled>›</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+  <!-- ═══ PRODUCT MODAL ═══ -->
+  <div class="modal-overlay" id="product-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 class="modal-title">Agregar Producto</h2>
+        <button class="modal-close" onclick="closeProductModal()">✕</button>
+      </div>
+      <form id="product-form" onsubmit="saveProduct(event)">
+        <div class="form-grid">
+          <div class="form-group full">
+            <label>Nombre del producto</label>
+            <input type="text" id="f-name" placeholder="Ej: SCP-500 — Panacea" required>
+          </div>
+          <div class="form-group">
+            <label>SKU</label>
+            <input type="text" id="f-sku" placeholder="Ej: SCP-500-PILL">
+          </div>
+          <div class="form-group">
+            <label>Precio ($)</label>
+            <input type="number" id="f-price" placeholder="0.00" step="0.01" min="0" required>
+          </div>
+          <div class="form-group">
+            <label>Inventario</label>
+            <input type="number" id="f-stock" placeholder="0" min="0" required>
+          </div>
+          <div class="form-group">
+            <label>Estado</label>
+            <select id="f-status">
+              <option value="Activo">Activo</option>
+              <option value="Borrador">Borrador</option>
+              <option value="Archivado">Archivado</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Categoría</label>
+            <input type="text" id="f-category" placeholder="Ej: Camisetas">
+          </div>
+          <div class="form-group">
+            <label>Proveedor</label>
+            <input type="text" id="f-vendor" placeholder="Ej: SCP Apparel Div">
+          </div>
+          <div class="form-group full">
+            <label>Imagen del Producto</label>
+            <div class="image-upload-zone" id="image-upload-zone" onclick="document.getElementById('f-image').click()">
+              <input type="file" id="f-image" accept="image/*" hidden onchange="handleImageUpload(event)">
+              <div class="upload-placeholder" id="upload-placeholder">
+                <span class="upload-icon">📷</span>
+                <p>Haz clic o arrastra una imagen aquí</p>
+                <span>JPG, PNG o WEBP (Máx. 2MB)</span>
+              </div>
+              <img id="image-preview" src="" alt="Preview" style="display:none;">
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-outline" onclick="closeProductModal()">Cancelar</button>
+          <button type="submit" class="btn-filled">Guardar producto</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+    </div>
+  </main>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
