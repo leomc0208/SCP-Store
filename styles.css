@@ -33,6 +33,41 @@
 *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
 html { font-size:14px; -webkit-font-smoothing:antialiased; }
 body { font-family:var(--font); background:var(--bg); color:var(--text); height:100vh; overflow:hidden; }
+body.auth-required .app-shell { filter: blur(10px); pointer-events: none; }
+
+/* ── LOGIN OVERLAY ── */
+.login-overlay {
+  position: fixed; inset: 0; background: rgba(10, 8, 20, 0.85);
+  backdrop-filter: blur(8px); z-index: 2000;
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.3s ease;
+}
+.login-overlay.hidden { opacity: 0; pointer-events: none; }
+
+.login-card {
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: 24px; padding: 40px; width: 100%; max-width: 400px;
+  box-shadow: 0 32px 64px rgba(0,0,0,0.4);
+  animation: fadeUp 0.5s ease-out;
+}
+
+.login-header { text-align: center; margin-bottom: 30px; }
+.login-header .logo-icon { margin: 0 auto 16px; width: 50px; height: 50px; font-size: 1.2rem; }
+.login-header h1 { font-family: var(--font-display); font-size: 1.8rem; font-weight: 800; color: var(--text); }
+.login-header p { font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 2px; margin-top: 4px; }
+
+.login-submit { width: 100%; margin-top: 20px; height: 48px; font-size: 0.9rem; }
+.auth-switch { text-align: center; margin-top: 20px; font-size: 0.85rem; color: var(--text-secondary); }
+.auth-switch a { color: var(--purple); font-weight: 600; text-decoration: none; }
+.auth-switch a:hover { text-decoration: underline; }
+
+.auth-error {
+  margin-top: 15px; padding: 10px; border-radius: 8px;
+  background: rgba(239, 68, 68, 0.1); color: var(--red);
+  font-size: 0.8rem; font-weight: 600; text-align: center;
+  display: none;
+}
+.auth-error.show { display: block; }
 ::-webkit-scrollbar { width:5px; }
 ::-webkit-scrollbar-track { background:transparent; }
 ::-webkit-scrollbar-thumb { background:var(--border); border-radius:10px; }
@@ -223,12 +258,13 @@ body { font-family:var(--font); background:var(--bg); color:var(--text); height:
 
 .hero-title {
   font-family: var(--font-display);
-  font-size: 5rem;
+  font-size: 3.2rem;
   font-weight: 900;
-  line-height: 0.8;
+  line-height: 1.1;
   color: #fff;
-  margin-bottom: 25px;
+  margin-bottom: 20px;
   text-transform: uppercase;
+  letter-spacing: -1px;
 }
 
 .hero-title span { color: var(--purple); }
@@ -257,20 +293,50 @@ body { font-family:var(--font); background:var(--bg); color:var(--text); height:
 .hero-actions { display: flex; gap: 15px; }
 .hero-btn { height: 50px; padding: 0 25px; font-weight: 700; }
 
-.hero-visual { position: relative; display: flex; justify-content: center; }
+.hero-visual { position: relative; display: flex; justify-content: center; align-items: center; width: 100%; height: 100%; }
+.hero-carousel { position: relative; width: 100%; height: 100%; display: flex; justify-content: center; align-items: center; }
+.carousel-track { position: relative; width: 100%; height: 100%; }
+.carousel-slide { 
+  position: absolute; inset: 0; display: flex; justify-content: center; align-items: center;
+  opacity: 0; visibility: hidden; transition: all 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+  transform: translateX(30px) scale(0.95); z-index: 2;
+}
+.carousel-slide.active { 
+  opacity: 1; visibility: visible; 
+  transform: translateX(0) scale(1);
+  z-index: 3;
+}
+.carousel-slide.prev-slide { transform: translateX(-30px) scale(0.95); }
+
 .product-glow {
-  position: absolute; width: 400px; height: 400px;
-  background: radial-gradient(circle, rgba(123, 47, 247, 0.1) 0%, transparent 70%);
-  filter: blur(40px);
+  position: absolute; width: 500px; height: 500px;
+  background: radial-gradient(circle, rgba(123, 47, 247, 0.15) 0%, transparent 70%);
+  filter: blur(40px); z-index: 1;
 }
 .floating-product {
-  width: 110%; max-width: 550px; z-index: 3;
-  filter: drop-shadow(0 30px 60px rgba(0,0,0,0.5));
-  animation: floatHero 5s ease-in-out infinite;
+  width: 90%; max-width: 550px; 
+  filter: drop-shadow(0 32px 64px rgba(0,0,0,0.4));
+  animation: floatHero 6s ease-in-out infinite;
+  object-fit: contain;
+  background: transparent !important;
+  border: none !important;
 }
+
+.carousel-nav-btn {
+  position: absolute; top: 50%; transform: translateY(-50%);
+  width: 48px; height: 48px; border-radius: 50%;
+  background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.05);
+  backdrop-filter: blur(8px); color: #fff; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.3s; z-index: 10;
+}
+.carousel-nav-btn:hover { background: var(--purple); border-color: var(--purple); box-shadow: 0 0 20px var(--purple-dim); }
+.carousel-nav-btn.prev-btn { left: -20px; }
+.carousel-nav-btn.next-btn { right: -20px; }
+
 @keyframes floatHero {
-  0%, 100% { transform: translateY(0) rotate(-5deg); }
-  50% { transform: translateY(-20px) rotate(-2deg); }
+  0%, 100% { transform: translateY(0) rotate(-4deg); }
+  50% { transform: translateY(-25px) rotate(-1deg); }
 }
 
 .floating-stat {

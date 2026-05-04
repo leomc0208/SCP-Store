@@ -1,47 +1,311 @@
-/* SCP Store — Dashboard Controller v3 — Product CRUD with localStorage */
+import { auth, db, storage } from './firebase-config.js';
+import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
+import { 
+  signInWithEmailAndPassword, 
+  createUserWithEmailAndPassword, 
+  onAuthStateChanged, 
+  signOut,
+  GoogleAuthProvider,
+  signInWithPopup
+} from "firebase/auth";
+import { 
+  collection, 
+  addDoc, 
+  getDocs, 
+  updateDoc, 
+  deleteDoc, 
+  doc, 
+  onSnapshot,
+  query,
+  orderBy
+} from "firebase/firestore";
 
-const STORAGE_KEY = 'scp_store_products';
 let products = [];
+let unsubscribeProducts = null;
+
+// DOM Elements
+const loginOverlay = document.getElementById('login-overlay');
+const loginForm = document.getElementById('login-form');
+const signupForm = document.getElementById('signup-form');
+const authError = document.getElementById('auth-error');
 
 document.addEventListener('DOMContentLoaded', () => {
-  loadProducts();
-  renderProducts();
+  initAuth();
   initNavigation();
   initSearch();
   initFilterButtons();
-  initCheckAll();
   initProductSearch();
 
-  // "Agregar producto" button in header
+  // Header buttons
   document.getElementById('btn-add-product')?.addEventListener('click', openProductModal);
+  
+  // Auth switches
+  document.getElementById('show-signup')?.addEventListener('click', (e) => {
+    e.preventDefault();
+    loginForm.style.display = 'none';
+    signupForm.style.display = 'block';
+  });
+  
+  document.getElementById('show-login')?.addEventListener('click', (e) => {
+    e.preventDefault();
+    signupForm.style.display = 'none';
+    loginForm.style.display = 'block';
+  });
+
+  // Auth submissions
+  loginForm.addEventListener('submit', handleLogin);
+  signupForm.addEventListener('submit', handleSignup);
+  
+  // Google Login
+  document.getElementById('google-login')?.addEventListener('click', handleGoogleLogin);
+  
+  // Hero Carousel
+  initHeroCarousel();
 });
 
-/* ═══ PRODUCT DATA ═══ */
-function loadProducts() {
+/* ═══ HERO CAROUSEL ═══ */
+function initHeroCarousel() {
+  const prevBtn = document.getElementById('hero-prev');
+  const nextBtn = document.getElementById('hero-next');
+  let currentSlide = 0;
+  let carouselInterval;
+
+  // Carga inicial de imágenes dinámicas guardadas en Firebase
+  loadDynamicHeroImages();
+
+  function showSlide(index) {
+    const slides = document.querySelectorAll('.carousel-slide');
+    const dots = document.querySelectorAll('.hero-pagination .dot');
+    
+    if (slides.length === 0) return;
+
+    // Normalizar el índice para el bucle infinito
+    let targetIndex = (index + slides.length) % slides.length;
+
+    // Aplicar clases de visibilidad
+    slides.forEach((s, i) => {
+      s.classList.toggle('active', i === targetIndex);
+    });
+    
+    dots.forEach((d, i) => {
+      if (d) d.classList.toggle('active', i === targetIndex);
+    });
+
+    currentSlide = targetIndex;
+  }
+
+  function nextSlide() { showSlide(currentSlide + 1); }
+  function prevSlide() { showSlide(currentSlide - 1); }
+
+  function startInterval() {
+    if (carouselInterval) clearInterval(carouselInterval);
+    carouselInterval = setInterval(nextSlide, 5000);
+  }
+
+  function resetInterval() {
+    startInterval();
+  }
+
+  nextBtn?.addEventListener('click', () => { nextSlide(); resetInterval(); });
+  prevBtn?.addEventListener('click', () => { prevSlide(); resetInterval(); });
+
+  // Manual Hero Photo Upload (Versión Base64 - 100% Gratis sin Storage)
+  const btnAddHero = document.getElementById('btn-add-hero');
+  const heroFileInput = document.getElementById('hero-file-input');
+
+  btnAddHero?.addEventListener('click', () => heroFileInput.click());
+
+  heroFileInput?.addEventListener('change', async (e) => {
+    const files = Array.from(e.target.files);
+    for (const file of files) {
+      const reader = new FileReader();
+      reader.onload = async (event) => {
+        try {
+          let base64String = event.target.result;
+          
+          // Si la imagen es muy grande, intentar comprimirla usando un canvas
+          if (base64String.length > 800000) { // aprox 800KB
+             console.log("Comprimiendo imagen para protocolo Spark...");
+             base64String = await compressImage(base64String);
+          }
+
+          // Guardar directamente en Firestore como texto
+          await addDoc(collection(db, "hero_images"), {
+            url: base64String,
+            createdAt: new Date(),
+            name: file.name
+          });
+          
+          console.log("Imagen guardada y optimizada en Site-19");
+        } catch (error) {
+          console.error("Error al guardar en Firestore:", error);
+          alert("Error crítico: El archivo es demasiado grande para el almacenamiento gratuito.");
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+  });
+
+  // Función para comprimir imágenes Base64
+  async function compressImage(base64Str) {
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.src = base64Str;
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        const MAX_WIDTH = 1200;
+        let width = img.width;
+        let height = img.height;
+
+        if (width > MAX_WIDTH) {
+          height *= MAX_WIDTH / width;
+          width = MAX_WIDTH;
+        }
+
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, width, height);
+        resolve(canvas.toDataURL('image/jpeg', 0.7)); // Comprimir a 70% calidad
+      };
+    });
+  }
+
+  // Eventos para puntos existentes
+  document.querySelectorAll('.hero-pagination .dot').forEach((dot, idx) => {
+    dot.addEventListener('click', () => { showSlide(idx); resetInterval(); });
+  });
+
+  // Escuchar navegación manual para puntos dinámicos
+  window.addEventListener('heroNavigate', (e) => {
+    showSlide(e.detail);
+    resetInterval();
+  });
+
+  startInterval();
+}
+
+async function loadDynamicHeroImages() {
+  const q = query(collection(db, "hero_images"), orderBy("createdAt", "asc"));
+  const carouselTrack = document.querySelector('.carousel-track');
+  const pagination = document.querySelector('.hero-pagination');
+
+  onSnapshot(q, (snapshot) => {
+    snapshot.docChanges().forEach((change) => {
+      if (change.type === "added") {
+        const data = change.doc.data();
+        
+        // Crear nueva diapositiva
+        const slide = document.createElement('div');
+        slide.className = 'carousel-slide';
+        
+        const img = document.createElement('img');
+        img.src = data.url;
+        img.alt = data.name || "SCP Gear";
+        img.className = 'floating-product';
+        
+        slide.appendChild(img);
+        carouselTrack.appendChild(slide);
+
+        // Crear nuevo punto de paginación
+        const dot = document.createElement('div');
+        dot.className = 'dot';
+        dot.addEventListener('click', () => {
+          const allSlides = document.querySelectorAll('.carousel-slide');
+          const idx = Array.from(allSlides).indexOf(slide);
+          // La función showSlide se encarga de re-detectar todos los elementos
+          window.dispatchEvent(new CustomEvent('heroNavigate', { detail: idx }));
+        });
+        pagination.appendChild(dot);
+      }
+    });
+  });
+}
+
+
+
+/* ═══ AUTHENTICATION ═══ */
+function initAuth() {
+  onAuthStateChanged(auth, (user) => {
+    if (user) {
+      console.log("Agente autenticado:", user.email);
+      document.body.classList.remove('auth-required');
+      loginOverlay.classList.add('hidden');
+      startRealtimeSync();
+    } else {
+      console.log("Protocolo de seguridad: Acceso denegado");
+      document.body.classList.add('auth-required');
+      loginOverlay.classList.remove('hidden');
+      stopRealtimeSync();
+    }
+  });
+}
+
+async function handleLogin(e) {
+  e.preventDefault();
+  const email = document.getElementById('login-email').value;
+  const pass = document.getElementById('login-password').value;
+  authError.classList.remove('show');
+
   try {
-    const data = localStorage.getItem(STORAGE_KEY);
-    products = data ? JSON.parse(data) : [];
-  } catch { products = []; }
+    await signInWithEmailAndPassword(auth, email, pass);
+  } catch (err) {
+    showAuthError("Acceso denegado: Credenciales no válidas.");
+  }
 }
 
-function saveProducts() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(products));
+async function handleSignup(e) {
+  e.preventDefault();
+  const email = document.getElementById('signup-email').value;
+  const pass = document.getElementById('signup-password').value;
+  const confirmPass = document.getElementById('signup-confirm-password').value;
+  authError.classList.add('hidden');
+
+  if (pass !== confirmPass) {
+    showAuthError("Los códigos de seguridad no coinciden.");
+    return;
+  }
+
+  try {
+    await createUserWithEmailAndPassword(auth, email, pass);
+  } catch (err) {
+    showAuthError("Error en el registro: " + err.message);
+  }
 }
 
-function generateId() {
-  return 'p_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5);
+async function handleGoogleLogin() {
+  const provider = new GoogleAuthProvider();
+  try {
+    await signInWithPopup(auth, provider);
+  } catch (err) {
+    showAuthError("Error al autenticar con Google.");
+  }
 }
 
-const GRADIENTS = [
-  'linear-gradient(135deg,#f0e6ff,#dcc8ff)',
-  'linear-gradient(135deg,#e6f0ff,#c8d8ff)',
-  'linear-gradient(135deg,#fff0e6,#ffe0c8)',
-  'linear-gradient(135deg,#e6ffe6,#c8ffc8)',
-  'linear-gradient(135deg,#ffe6e6,#ffc8c8)',
-  'linear-gradient(135deg,#f5e6ff,#e0c8ff)',
-  'linear-gradient(135deg,#e6ffff,#c8f0ff)',
-  'linear-gradient(135deg,#fff9e6,#ffe8c8)',
-];
+function showAuthError(msg) {
+  authError.textContent = msg;
+  authError.classList.remove('hidden');
+}
+
+// Global logout (can be linked to a button if needed)
+window.logoutAgent = () => signOut(auth);
+
+/* ═══ FIRESTORE DATA ═══ */
+function startRealtimeSync() {
+  const q = query(collection(db, "products"), orderBy("createdAt", "desc"));
+  
+  unsubscribeProducts = onSnapshot(q, (snapshot) => {
+    products = snapshot.docs.map(doc => ({
+      id: doc.id,
+      ...doc.data()
+    }));
+    renderProducts(currentFilter, document.getElementById('product-search')?.value || '');
+  });
+}
+
+function stopRealtimeSync() {
+  if (unsubscribeProducts) unsubscribeProducts();
+}
 
 /* ═══ RENDER ═══ */
 function renderProducts(filter = 'Todos', searchQuery = '') {
@@ -89,7 +353,7 @@ function renderProducts(filter = 'Todos', searchQuery = '') {
           <span class="status-badge ${statusClass}">${escHtml(p.status)}</span>
         </div>
         <div class="card-actions-overlay">
-          <button class="btn-delete" onclick="deleteProduct('${p.id}')" title="Eliminar">🗑</button>
+          <button class="btn-delete" data-id="${p.id}" title="Eliminar">🗑</button>
         </div>
         ${p.image ? `<img src="${p.image}" alt="Product">` : `<div style="width:100%; height:100%; display:flex; align-items:center; justify-content:center; opacity:0.1; font-size:4rem;">📦</div>`}
       </div>
@@ -104,10 +368,15 @@ function renderProducts(filter = 'Todos', searchQuery = '') {
           <span class="card-vendor">${escHtml(p.vendor || 'Proveedor anónimo')}</span>
         </div>
         <div class="card-quick-actions">
-           <button class="btn-outline" style="padding: 4px 8px; font-size: 0.7rem;" onclick="editProduct('${p.id}')">Editar</button>
+           <button class="btn-outline edit-btn" style="padding: 4px 8px; font-size: 0.7rem;" data-id="${p.id}">Editar</button>
         </div>
       </div>
     `;
+    
+    // Attach event listeners manually for safety with modules
+    card.querySelector('.btn-delete').onclick = () => deleteProduct(p.id);
+    card.querySelector('.edit-btn').onclick = () => editProduct(p.id);
+    
     grid.appendChild(card);
   });
 
@@ -117,7 +386,7 @@ function renderProducts(filter = 'Todos', searchQuery = '') {
 /* ═══ IMAGE HANDLING ═══ */
 let currentImageData = '';
 
-function handleImageUpload(e) {
+window.handleImageUpload = (e) => {
   const file = e.target.files[0];
   if (!file) return;
 
@@ -136,33 +405,31 @@ function handleImageUpload(e) {
     placeholder.style.display = 'none';
   };
   reader.readAsDataURL(file);
-}
+};
 
 // Drag & Drop
-document.addEventListener('DOMContentLoaded', () => {
-  const zone = document.getElementById('image-upload-zone');
-  if (zone) {
-    zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('dragover'); });
-    zone.addEventListener('dragleave', () => zone.classList.remove('dragover'));
-    zone.addEventListener('drop', e => {
-      e.preventDefault();
-      zone.classList.remove('dragover');
-      const file = e.dataTransfer.files[0];
-      if (file && file.type.startsWith('image/')) {
-        const input = document.getElementById('f-image');
-        const dt = new DataTransfer();
-        dt.items.add(file);
-        input.files = dt.files;
-        handleImageUpload({ target: input });
-      }
-    });
-  }
-});
+const zone = document.getElementById('image-upload-zone');
+if (zone) {
+  zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('dragover'); });
+  zone.addEventListener('dragleave', () => zone.classList.remove('dragover'));
+  zone.addEventListener('drop', e => {
+    e.preventDefault();
+    zone.classList.remove('dragover');
+    const file = e.dataTransfer.files[0];
+    if (file && file.type.startsWith('image/')) {
+      const input = document.getElementById('f-image');
+      const dt = new DataTransfer();
+      dt.items.add(file);
+      input.files = dt.files;
+      window.handleImageUpload({ target: input });
+    }
+  });
+}
 
 /* ═══ MODAL & SAVE ═══ */
 let editingProductId = null;
 
-function openProductModal() {
+window.openProductModal = () => {
   editingProductId = null;
   document.querySelector('.modal-title').textContent = 'Agregar Producto';
   document.getElementById('product-modal').classList.add('open');
@@ -171,7 +438,11 @@ function openProductModal() {
   document.getElementById('image-preview').style.display = 'none';
   document.getElementById('upload-placeholder').style.display = 'block';
   setTimeout(() => document.getElementById('f-name').focus(), 200);
-}
+};
+
+window.closeProductModal = () => {
+  document.getElementById('product-modal').classList.remove('open');
+};
 
 function editProduct(id) {
   const p = products.find(item => item.id === id);
@@ -181,7 +452,6 @@ function editProduct(id) {
   document.querySelector('.modal-title').textContent = 'Editar Producto';
   document.getElementById('product-modal').classList.add('open');
   
-  // Populate form
   document.getElementById('f-name').value = p.name;
   document.getElementById('f-sku').value = p.sku || '';
   document.getElementById('f-price').value = p.price;
@@ -206,7 +476,7 @@ function editProduct(id) {
   setTimeout(() => document.getElementById('f-name').focus(), 200);
 }
 
-function saveProduct(e) {
+window.saveProduct = async (e) => {
   e.preventDefault();
   
   const productData = {
@@ -218,40 +488,35 @@ function saveProduct(e) {
     category: document.getElementById('f-category').value.trim(),
     vendor: document.getElementById('f-vendor').value.trim(),
     image: currentImageData,
+    updatedAt: new Date().toISOString()
   };
 
-  if (editingProductId) {
-    // Update existing
-    const index = products.findIndex(p => p.id === editingProductId);
-    if (index !== -1) {
-      products[index] = { ...products[index], ...productData, updatedAt: new Date().toISOString() };
+  try {
+    if (editingProductId) {
+      await updateDoc(doc(db, "products", editingProductId), productData);
+    } else {
+      productData.createdAt = new Date().toISOString();
+      await addDoc(collection(db, "products"), productData);
     }
-  } else {
-    // Create new
-    const newProduct = {
-      id: generateId(),
-      ...productData,
-      createdAt: new Date().toISOString(),
-    };
-    products.unshift(newProduct);
+    window.closeProductModal();
+  } catch (err) {
+    console.error("Error guardando producto:", err);
+    alert("Error al guardar en la base de datos de la Fundación.");
   }
-
-  saveProducts();
-  renderProducts();
-  closeProductModal();
-}
+};
 
 /* ═══ DELETE PRODUCT ═══ */
-function deleteProduct(id) {
+async function deleteProduct(id) {
   const product = products.find(p => p.id === id);
   if (!product) return;
   
-  // Custom confirmation for a more professional feel
   if (!confirm(`¿Estás seguro de eliminar "${product.name}"?\nEsta acción es irreversible.`)) return;
   
-  products = products.filter(p => p.id !== id);
-  saveProducts();
-  renderProducts();
+  try {
+    await deleteDoc(doc(db, "products", id));
+  } catch (err) {
+    console.error("Error eliminando producto:", err);
+  }
 }
 
 /* ═══ NAVIGATION ═══ */
@@ -304,16 +569,6 @@ function initFilterButtons() {
   });
 }
 
-/* ═══ CHECK ALL ═══ */
-function initCheckAll() {
-  const checkAll = document.getElementById('check-all');
-  if (!checkAll) return;
-  checkAll.addEventListener('change', () => {
-    document.querySelectorAll('.products-table tbody input[type="checkbox"]')
-      .forEach(c => c.checked = checkAll.checked);
-  });
-}
-
 /* ═══ PRODUCT SEARCH ═══ */
 function initProductSearch() {
   const input = document.getElementById('product-search');
@@ -323,29 +578,15 @@ function initProductSearch() {
   });
 }
 
-/* ═══ EXPLORE ACTION ═══ */
-function exploreAction() {
-  const btn = document.querySelector('.btn-explore');
-  const orig = btn.textContent;
-  btn.textContent = '✓ Containment Protocol Initiated';
-  btn.style.background = '#22c55e';
-  setTimeout(() => { btn.textContent = orig; btn.style.background = ''; }, 2500);
-}
-
-// Close modal on overlay click
+// Global modal handling
 document.addEventListener('click', e => {
   const modal = document.getElementById('product-modal');
-  if (e.target === modal) closeProductModal();
+  if (e.target === modal) window.closeProductModal();
 });
 
-// Close modal on Escape
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') closeProductModal();
+  if (e.key === 'Escape') window.closeProductModal();
 });
-
-function closeProductModal() {
-  document.getElementById('product-modal').classList.remove('open');
-}
 
 function escHtml(str) {
   const d = document.createElement('div');

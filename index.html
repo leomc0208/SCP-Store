@@ -5,9 +5,114 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="SCP Store — Panel de Administración. Plataforma de comercio electrónico con soluciones de contención.">
   <title>SCP Store — Panel de Administración</title>
-  <link rel="stylesheet" href="styles.css">
+   <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
 </head>
-<body>
+<body class="auth-required bg-[#0a0814]">
+
+<!-- LOGIN OVERLAY (REDESIGNED WITH UI-DESIGN SKILL) -->
+<div id="login-overlay" class="fixed inset-0 z-[2000] flex items-center justify-center bg-[#0a0814]/90 backdrop-blur-xl transition-all duration-500">
+  <div class="w-full max-w-[380px] p-8 bg-[#11101d] border border-white/5 rounded-[32px] shadow-[0_32px_64px_rgba(0,0,0,0.6)] animate-in fade-in slide-in-from-bottom-8 duration-700">
+    
+    <div class="flex flex-col items-center mb-8">
+      <div class="w-12 h-12 bg-gradient-to-br from-[#7B2FF7] to-[#a855f7] rounded-2xl flex items-center justify-center shadow-[0_8px_20px_rgba(123,47,247,0.3)] mb-4">
+        <i data-lucide="shield-check" class="text-white w-6 h-6" stroke-width="1.5"></i>
+      </div>
+      <h1 class="text-white text-xl font-semibold tracking-tight mb-1">Protocolo de Acceso</h1>
+      <p class="text-white/40 text-[9px] uppercase tracking-[0.2em] font-medium text-center">Site-19 Security Terminal</p>
+    </div>
+
+    <!-- Login Form -->
+    <form id="login-form" class="space-y-4">
+      <div class="space-y-1.5">
+        <label class="text-[10px] font-semibold text-[#7B2FF7] uppercase tracking-wider ml-1">Identificador</label>
+        <div class="relative group">
+          <i data-lucide="mail" class="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-white/20 group-focus-within:text-[#7B2FF7] transition-colors" stroke-width="1.5"></i>
+          <input type="email" id="login-email" placeholder="agente@site-19.scp" required
+            class="w-full h-11 bg-white/[0.03] border border-white/5 rounded-xl pl-11 pr-4 text-sm text-white placeholder:text-white/10 outline-none focus:border-[#7B2FF7]/50 focus:bg-white/[0.05] transition-all">
+        </div>
+      </div>
+
+      <div class="space-y-1.5">
+        <label class="text-[10px] font-semibold text-[#7B2FF7] uppercase tracking-wider ml-1">Código de Seguridad</label>
+        <div class="relative group">
+          <i data-lucide="lock" class="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-white/20 group-focus-within:text-[#7B2FF7] transition-colors" stroke-width="1.5"></i>
+          <input type="password" id="login-password" placeholder="••••••••" required
+            class="w-full h-11 bg-white/[0.03] border border-white/5 rounded-xl pl-11 pr-11 text-sm text-white placeholder:text-white/10 outline-none focus:border-[#7B2FF7]/50 focus:bg-white/[0.05] transition-all">
+          <button type="button" class="absolute right-4 top-1/2 -translate-y-1/2 text-white/20 hover:text-white/50 transition-colors toggle-pass">
+            <i data-lucide="eye" class="w-4 h-4" stroke-width="1.5"></i>
+          </button>
+        </div>
+      </div>
+
+      <button type="submit" 
+        class="w-full h-11 bg-[#7B2FF7] hover:bg-[#8b45f8] text-white text-sm font-semibold rounded-xl shadow-[0_8px_20px_rgba(123,47,247,0.2)] transition-all active:scale-[0.98] mt-2 flex items-center justify-center gap-2">
+        Validar Acceso
+        <i data-lucide="chevron-right" class="w-4 h-4" stroke-width="1.5"></i>
+      </button>
+      
+      <div class="relative py-2">
+        <div class="absolute inset-0 flex items-center"><div class="w-full border-t border-white/5"></div></div>
+        <div class="relative flex justify-center text-[10px] uppercase tracking-widest"><span class="bg-[#11101d] px-2 text-white/20">O continuar con</span></div>
+      </div>
+
+      <button type="button" id="google-login"
+        class="w-full h-11 bg-white/[0.03] border border-white/5 hover:bg-white/[0.08] text-white text-sm font-medium rounded-xl transition-all active:scale-[0.98] flex items-center justify-center gap-3">
+        <svg class="w-4 h-4" viewBox="0 0 24 24"><path fill="currentColor" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="currentColor" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="currentColor" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"/><path fill="currentColor" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+        Google Auth
+      </button>
+      
+      <p class="text-center text-white/40 text-[11px] mt-6">
+        ¿Sin autorización? <a href="#" id="show-signup" class="text-[#7B2FF7] font-semibold hover:underline transition-all">Solicitar Registro</a>
+      </p>
+    </form>
+    
+    <!-- Signup Form -->
+    <form id="signup-form" style="display:none;" class="space-y-4">
+      <div class="space-y-1.5">
+        <label class="text-[10px] font-semibold text-[#7B2FF7] uppercase tracking-wider ml-1">Nuevo Agente (Email)</label>
+        <div class="relative group">
+          <i data-lucide="user-plus" class="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-white/20 group-focus-within:text-[#7B2FF7] transition-colors" stroke-width="1.5"></i>
+          <input type="email" id="signup-email" placeholder="email@dominio.com" required
+            class="w-full h-11 bg-white/[0.03] border border-white/5 rounded-xl pl-11 pr-4 text-sm text-white placeholder:text-white/10 outline-none focus:border-[#7B2FF7]/50 focus:bg-white/[0.05] transition-all">
+        </div>
+      </div>
+
+      <div class="space-y-1.5">
+        <label class="text-[10px] font-semibold text-[#7B2FF7] uppercase tracking-wider ml-1">Código de Seguridad</label>
+        <div class="relative group">
+          <i data-lucide="shield" class="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-white/20 group-focus-within:text-[#7B2FF7] transition-colors" stroke-width="1.5"></i>
+          <input type="password" id="signup-password" placeholder="Mínimo 6 caracteres" required
+            class="w-full h-11 bg-white/[0.03] border border-white/5 rounded-xl pl-11 pr-11 text-sm text-white placeholder:text-white/10 outline-none focus:border-[#7B2FF7]/50 focus:bg-white/[0.05] transition-all">
+          <button type="button" class="absolute right-4 top-1/2 -translate-y-1/2 text-white/20 hover:text-white/50 transition-colors toggle-pass">
+            <i data-lucide="eye" class="w-4 h-4" stroke-width="1.5"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="space-y-1.5">
+        <label class="text-[10px] font-semibold text-[#7B2FF7] uppercase tracking-wider ml-1">Confirmar Código</label>
+        <div class="relative group">
+          <i data-lucide="check-circle" class="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-white/20 group-focus-within:text-[#7B2FF7] transition-colors" stroke-width="1.5"></i>
+          <input type="password" id="signup-confirm-password" placeholder="Repite tu código" required
+            class="w-full h-11 bg-white/[0.03] border border-white/5 rounded-xl pl-11 pr-11 text-sm text-white placeholder:text-white/10 outline-none focus:border-[#7B2FF7]/50 focus:bg-white/[0.05] transition-all">
+        </div>
+      </div>
+
+      <button type="submit" 
+        class="w-full h-11 bg-white text-black hover:bg-white/90 text-sm font-semibold rounded-xl transition-all active:scale-[0.98] mt-2">
+        Crear Identidad
+      </button>
+      
+      <p class="text-center text-white/40 text-[11px] mt-6">
+        ¿Ya posees acceso? <a href="#" id="show-login" class="text-[#7B2FF7] font-semibold hover:underline transition-all">Regresar al Login</a>
+      </p>
+    </form>
+    
+    <div id="auth-error" class="hidden mt-6 p-3 bg-red-500/10 border border-red-500/20 rounded-xl text-red-400 text-[10px] font-medium text-center"></div>
+  </div>
+</div>
 
 <div class="app-shell">
   <!-- SIDEBAR -->
@@ -22,26 +127,29 @@
 
     <nav class="sidebar-nav">
       <div class="nav-label">Menú</div>
-      <a class="nav-item active" id="nav-home"><span class="nav-icon">⌂</span>Inicio</a>
-      <a class="nav-item" id="nav-products"><span class="nav-icon">◈</span>Productos</a>
-      <a class="nav-item" id="nav-orders"><span class="nav-icon">▤</span>Órdenes de compra
+      <a class="nav-item active" id="nav-home"><span class="nav-icon"><i data-lucide="home" class="w-4 h-4" stroke-width="1.5"></i></span>Inicio</a>
+      <a class="nav-item" id="nav-products"><span class="nav-icon"><i data-lucide="package" class="w-4 h-4" stroke-width="1.5"></i></span>Productos</a>
+      <a class="nav-item" id="nav-orders"><span class="nav-icon"><i data-lucide="shopping-cart" class="w-4 h-4" stroke-width="1.5"></i></span>Órdenes de compra
         <span class="nav-badge">3</span></a>
-      <a class="nav-item" id="nav-transfers"><span class="nav-icon">⇄</span>Transferencias</a>
-      <a class="nav-item" id="nav-giftcards"><span class="nav-icon">◇</span>Tarjetas de regalo</a>
+      <a class="nav-item" id="nav-transfers"><span class="nav-icon"><i data-lucide="refresh-cw" class="w-4 h-4" stroke-width="1.5"></i></span>Transferencias</a>
+      <a class="nav-item" id="nav-giftcards"><span class="nav-icon"><i data-lucide="credit-card" class="w-4 h-4" stroke-width="1.5"></i></span>Tarjetas de regalo</a>
 
       <div class="nav-label">Registros</div>
-      <a class="nav-item" id="nav-clients"><span class="nav-icon">♟</span>Clientes</a>
-      <a class="nav-item" id="nav-marketing"><span class="nav-icon">◎</span>Marketing</a>
-      <a class="nav-item" id="nav-discounts"><span class="nav-icon">✦</span>Descuentos</a>
-      <a class="nav-item" id="nav-content"><span class="nav-icon">▣</span>Contenido</a>
-      <a class="nav-item" id="nav-markets"><span class="nav-icon">⊕</span>Mercados</a>
-      <a class="nav-item" id="nav-reports"><span class="nav-icon">▥</span>Informes y estadísticas</a>
+      <a class="nav-item" id="nav-clients"><span class="nav-icon"><i data-lucide="users" class="w-4 h-4" stroke-width="1.5"></i></span>Clientes</a>
+      <a class="nav-item" id="nav-marketing"><span class="nav-icon"><i data-lucide="megaphone" class="w-4 h-4" stroke-width="1.5"></i></span>Marketing</a>
+      <a class="nav-item" id="nav-discounts"><span class="nav-icon"><i data-lucide="tag" class="w-4 h-4" stroke-width="1.5"></i></span>Descuentos</a>
+      <a class="nav-item" id="nav-content"><span class="nav-icon"><i data-lucide="layout" class="w-4 h-4" stroke-width="1.5"></i></span>Contenido</a>
+      <a class="nav-item" id="nav-markets"><span class="nav-icon"><i data-lucide="globe" class="w-4 h-4" stroke-width="1.5"></i></span>Mercados</a>
+      <a class="nav-item" id="nav-reports"><span class="nav-icon"><i data-lucide="bar-chart-3" class="w-4 h-4" stroke-width="1.5"></i></span>Informes y estadísticas</a>
 
       <div class="nav-label">Canales de ventas ›</div>
-      <a class="nav-item" id="nav-store"><span class="nav-icon">🛒</span>Tienda online</a>
+      <a class="nav-item" id="nav-store"><span class="nav-icon"><i data-lucide="shopping-bag" class="w-4 h-4" stroke-width="1.5"></i></span>Tienda online</a>
 
       <div style="height:8px"></div>
-      <a class="nav-item" id="nav-settings"><span class="nav-icon">⚙</span>Configuración</a>
+      <a class="nav-item" id="nav-settings"><span class="nav-icon"><i data-lucide="settings" class="w-4 h-4" stroke-width="1.5"></i></span>Configuración</a>
+      <a class="nav-item text-red-400/70 hover:text-red-400 hover:bg-red-500/10" onclick="logoutAgent()">
+        <span class="nav-icon"><i data-lucide="log-out" class="w-4 h-4" stroke-width="1.5"></i></span>Cerrar Sesión
+      </a>
     </nav>
 
     <div class="sidebar-footer">
@@ -73,7 +181,10 @@
           <span class="t-badge">SCP</span>
           <span class="t-badge">SCP <span class="crown">👑</span></span>
         </div>
-        <button class="topbar-btn" title="Notificaciones">🔔<span class="notif-dot"></span></button>
+        <button class="topbar-btn" title="Notificaciones">
+          <i data-lucide="bell" class="w-4 h-4" stroke-width="1.5"></i>
+          <span class="notif-dot"></span>
+        </button>
         <button class="btn-support">Quantum Support</button>
       </div>
     </header>
@@ -89,7 +200,7 @@
           <div class="hero-content">
             <div class="hero-info">
               <div class="hero-badge">EXCLUSIVE CONTAINMENT</div>
-              <h1 class="hero-title">SITE-19<br><span>HOODIE</span></h1>
+              <h1 class="hero-title">NUEVA COLECCIÓN<br><span>SCπ</span></h1>
               <p class="hero-desc">Basketball-inspired technical gear designed for high-stress containment environments. Featuring Level-4 security aesthetics.</p>
               
               <div class="hero-selectors">
@@ -110,31 +221,38 @@
               <div class="hero-actions">
                 <button class="btn-filled hero-btn">ADD TO CART</button>
                 <button class="btn-outline hero-btn">BUY NOW</button>
+                <button class="btn-outline hero-btn flex items-center gap-2" id="btn-add-hero">
+                  <i data-lucide="plus" class="w-4 h-4"></i>
+                  ADD PHOTO
+                </button>
+                <input type="file" id="hero-file-input" multiple accept=".png,.jpg,.jpeg,.webp,.gif,image/*" class="hidden">
               </div>
             </div>
 
             <div class="hero-visual">
               <div class="product-glow"></div>
-              <img src="https://images.unsplash.com/photo-1556821840-3a63f95609a7?q=80&w=1000&auto=format&fit=crop" alt="SCP Hoodie" class="floating-product">
               
-              <div class="floating-stat stat-1">
-                <span class="stat-label">MATERIAL</span>
-                <span class="stat-value">KEVLAR BLEND</span>
-              </div>
-              <div class="floating-stat stat-2">
-                <span class="stat-label">SECURITY</span>
-                <span class="stat-value">LVL 4 ACCESS</span>
+              <div class="hero-carousel">
+                <div class="carousel-track">
+                  <div class="carousel-slide active"><img src="assets/img/hero/hero-1.jpg" alt="SCP Gear 1" class="floating-product"></div>
+                  <div class="carousel-slide"><img src="assets/img/hero/hero-2.jpg" alt="SCP Gear 2" class="floating-product"></div>
+                  <div class="carousel-slide"><img src="assets/img/hero/hero-3.jpg" alt="SCP Gear 3" class="floating-product"></div>
+                  <div class="carousel-slide"><img src="assets/img/hero/hero-4.jpg" alt="SCP Gear 4" class="floating-product"></div>
+                  <div class="carousel-slide"><img src="assets/img/hero/hero-5.png" alt="SCP Gear 5" class="floating-product"></div>
+                </div>
+                
+                <button class="carousel-nav-btn prev-btn" id="hero-prev"><i data-lucide="chevron-left"></i></button>
+                <button class="carousel-nav-btn next-btn" id="hero-next"><i data-lucide="chevron-right"></i></button>
               </div>
             </div>
 
-            <div class="hero-inspiration">
-              <h3>INSPIRATION</h3>
-              <p>Inspired by the architectural brutalism of Site-19's heavy containment wings. The 'Omni-Containment' fit helps agents maintain thermal stability during dimensional shifts.</p>
             </div>
           </div>
 
           <div class="hero-pagination">
             <div class="dot active"></div>
+            <div class="dot"></div>
+            <div class="dot"></div>
             <div class="dot"></div>
             <div class="dot"></div>
             <div class="dot"></div>
@@ -270,6 +388,12 @@
   </main>
 </div>
 
-<script src="app.js"></script>
+<script type="module" src="app.js"></script>
+<script>
+  // Initialize Lucide icons
+  document.addEventListener('DOMContentLoaded', () => {
+    lucide.createIcons();
+  });
+</script>
 </body>
 </html>
